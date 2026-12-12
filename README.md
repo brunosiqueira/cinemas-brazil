@@ -1,5 +1,7 @@
 # Cinemas do Brasil
 
+Disponível em: https://brunosiqueira.github.io/cinemas-brazil/
+
 Aplicação estática em TypeScript, React, Vite e Apache ECharts que apresenta os registros anuais de complexos cinematográficos brasileiros por situação. O gráfico mantém separados os status **Aberto**, **Fechado** e **Fechado temporariamente**.
 
 > Os dados são retratos anuais por complexo, não um histórico de eventos de abertura e fechamento. Por isso, o gráfico conta os registros em cada situação por ano.
