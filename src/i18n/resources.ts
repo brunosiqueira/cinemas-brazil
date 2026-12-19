@@ -57,7 +57,8 @@ export const resources = {
       },
       world: {
         eyebrow: 'Receita de lançamentos comerciais',
-        title: 'Receita de lançamentos de filmes por país de origem',
+        title: 'Lançamentos mundiais',
+        infoButton: 'Informações sobre estes dados',
         intro: 'RENDA_TOTAL informa a receita de lançamentos comerciais de filmes, agrupada pelo país de origem da obra e pela distribuidora (não produtora). São valores de receita, não de lucro; o conjunto descreve lançamentos de filmes, não mede a atuação do governo brasileiro nem o desempenho do cinema nacional.',
         mapTitle: 'Receita informada por país',
         loading: 'Carregando mapa-múndi…',
@@ -149,7 +150,8 @@ export const resources = {
       },
       world: {
         eyebrow: 'Commercial release revenue',
-        title: 'Film theatrical-release revenue by country of origin',
+        title: 'Worldwide releases',
+        infoButton: 'About this data',
         intro: 'RENDA_TOTAL reports revenue for commercial theatrical releases, grouped by the film’s country of origin and distributor (not producer). These are revenue values, not profit; the dataset describes film releases, not Brazilian government activity or the performance of national cinema.',
         mapTitle: 'Reported revenue by country',
         loading: 'Loading the world map…',

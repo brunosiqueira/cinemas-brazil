@@ -63,6 +63,7 @@ function App() {
   const [distributorError, setDistributorError] = useState<LoadError | null>(null);
   const [selectedCountry, setSelectedCountry] = useState('BRASIL');
   const [route, setRoute] = useState(getRoute);
+  const [worldInfoOpen, setWorldInfoOpen] = useState(false);
 
   useEffect(() => {
     const handleRouteChange = () => setRoute(getRoute());
@@ -140,7 +141,7 @@ function App() {
 
   if (route === 'world') {
     return (
-      <main className="world-page">
+      <main className={worldInfoOpen ? 'world-page world-info-open' : 'world-page'}>
         <div className="world-toolbar">
           <nav className="route-nav" aria-label={t('app.routeLabel')}>
             <button
@@ -161,8 +162,29 @@ function App() {
           </nav>
           <header className="world-page-title">
             <p className="eyebrow">{t('world.eyebrow')}</p>
-            <h1>{t('world.title')}</h1>
-            <p className="world-page-description">{t('world.intro')}</p>
+            <div className="world-title-row">
+              <h1>{t('world.title')}</h1>
+              <button
+                type="button"
+                id="world-info-toggle"
+                className="world-info-toggle"
+                aria-label={t('world.infoButton')}
+                aria-expanded={worldInfoOpen}
+                aria-controls="world-data-info"
+                title={t('world.infoButton')}
+                onClick={() => setWorldInfoOpen((open) => !open)}
+              >
+                ?
+              </button>
+            </div>
+            <section
+              id="world-data-info"
+              className="world-page-description"
+              aria-labelledby="world-info-toggle"
+              hidden={!worldInfoOpen}
+            >
+              {t('world.intro')}
+            </section>
           </header>
           {import.meta.env.DEV && (
             <div className="dev-language-control">
