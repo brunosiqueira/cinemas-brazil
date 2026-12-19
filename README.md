@@ -19,6 +19,8 @@ The app loads the official ANCINE datasets:
 
 The two datasets answer different questions: the first describes Brazilian cinema complexes over time; the second reports theatrical-release revenue by film country of origin and distributor. The release dataset should not be interpreted as producer earnings, profit, government activity, or a measure of Brazilian national cinema.
 
+Country and distributor names from the source records are displayed as supplied. Monetary values are formatted in BRL.
+
 ## Languages
 
 The interface supports Brazilian Portuguese (`pt-BR`) and US English (`en-US`). It selects Portuguese for browsers configured in Portuguese and English for browsers configured in English; other languages default to Portuguese. A language selector is available in development mode only.
