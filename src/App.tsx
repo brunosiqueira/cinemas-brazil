@@ -15,8 +15,32 @@ import {
 
 const AnnualChart = lazy(() => import('./components/AnnualChart'));
 const CountryRevenueChart = lazy(() => import('./components/CountryRevenueChart'));
+const WorldGlobe = lazy(() => import('./components/WorldGlobe'));
 const dataUrl = `${import.meta.env.BASE_URL}data/complexos-cinematograficos-evolucao-anual.json`;
 const distributorRevenueUrl = `${import.meta.env.BASE_URL}data/lancamentos-comerciais-por-distribuidoras.json`;
+
+function getRoute(): 'overview' | 'world' {
+  const baseUrl = import.meta.env.BASE_URL;
+  const routeQuery = new URLSearchParams(window.location.search).get('route');
+  let pathname = window.location.pathname;
+
+  if (baseUrl !== '/' && pathname.startsWith(baseUrl)) {
+    pathname = pathname.slice(baseUrl.length);
+    pathname = pathname ? `/${pathname.replace(/^\/+/, '')}` : '/';
+  }
+
+  if (routeQuery) pathname = `/${routeQuery.replace(/^\/+/, '')}`;
+  return pathname.replace(/\/+$/, '') === '/world' ? 'world' : 'overview';
+}
+
+function navigateTo(path: 'overview' | 'world') {
+  const baseUrl = import.meta.env.BASE_URL;
+  const nextPath = path === 'world'
+    ? `${baseUrl}world`
+    : baseUrl;
+  window.history.pushState({}, '', nextPath);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
 
 type LoadError = {
   key:
@@ -38,15 +62,22 @@ function App() {
   const [distributorLoading, setDistributorLoading] = useState(true);
   const [distributorError, setDistributorError] = useState<LoadError | null>(null);
   const [selectedCountry, setSelectedCountry] = useState('BRASIL');
+  const [route, setRoute] = useState(getRoute);
+
+  useEffect(() => {
+    const handleRouteChange = () => setRoute(getRoute());
+    window.addEventListener('popstate', handleRouteChange);
+    return () => window.removeEventListener('popstate', handleRouteChange);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.title = t('app.documentTitle');
+    document.title = route === 'world' ? t('world.title') : t('app.documentTitle');
     document.querySelector('meta[name="description"]')?.setAttribute(
       'content',
       t('app.metaDescription'),
     );
-  }, [locale, t]);
+  }, [locale, route, t]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -107,6 +138,64 @@ function App() {
     return () => controller.abort();
   }, [i18n]);
 
+  if (route === 'world') {
+    return (
+      <main className="world-page">
+        <div className="world-toolbar">
+          <nav className="route-nav" aria-label={t('app.routeLabel')}>
+            <button
+              type="button"
+              className="route-link"
+              onClick={() => navigateTo('overview')}
+            >
+              {t('app.overviewRoute')}
+            </button>
+            <button
+              type="button"
+              className="route-link active"
+              aria-current="page"
+              onClick={() => navigateTo('world')}
+            >
+              {t('app.worldRoute')}
+            </button>
+          </nav>
+          <header className="world-page-title">
+            <p className="eyebrow">{t('world.eyebrow')}</p>
+            <h1>{t('world.title')}</h1>
+          </header>
+          {import.meta.env.DEV && (
+            <div className="dev-language-control">
+              <label>
+                <span>{t('app.languagePreview')}</span>
+                <select
+                  value={locale}
+                  onChange={(event) => void i18n.changeLanguage(event.target.value)}
+                >
+                  <option value="pt-BR">{t('app.portugueseOption')}</option>
+                  <option value="en-US">{t('app.englishOption')}</option>
+                </select>
+              </label>
+            </div>
+          )}
+        </div>
+        <div className="world-stage">
+          {distributorError ? (
+            <div className="message error-message" role="alert">
+              <strong>{t('world.errorTitle')}</strong>
+              <span>{t(distributorError.key, distributorError.values ?? {})}</span>
+            </div>
+          ) : distributorLoading ? (
+            <div className="message" role="status">{t('world.loading')}</div>
+          ) : distributorDataset ? (
+            <Suspense fallback={<div className="message" role="status">{t('world.loading')}</div>}>
+              <WorldGlobe dataset={distributorDataset} />
+            </Suspense>
+          ) : null}
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="page-shell">
       {import.meta.env.DEV && (
@@ -123,6 +212,22 @@ function App() {
           </label>
         </div>
       )}
+      <nav className="route-nav" aria-label={t('app.routeLabel')}>
+        <button
+          type="button"
+          className="route-link active"
+          aria-current="page"
+          onClick={() => navigateTo('overview')}
+        >
+          {t('app.overviewRoute')}
+        </button>
+        <button
+          type="button"
+          onClick={() => navigateTo('world')}
+        >
+          {t('app.worldRoute')}
+        </button>
+      </nav>
       <header className="page-header">
         <p className="eyebrow">{t('app.overviewEyebrow')}</p>
         <h1>{t('app.title')}</h1>

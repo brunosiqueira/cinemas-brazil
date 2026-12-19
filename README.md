@@ -8,6 +8,8 @@ Aplicação estática em TypeScript, React, Vite e Apache ECharts que apresenta 
 
 A segunda visualização permite selecionar o país da obra no mapa-múndi ou na lista e compara as 20 maiores rendas totais por distribuidora. A renda é somada a partir de `RENDA_TOTAL`; o campo de país no arquivo é `PAIS_OBRA`. Países sem geometria na resolução do mapa continuam disponíveis na lista e no gráfico. Registros sem país são excluídos dessa agregação.
 
+O panorama adicional em `/world` apresenta o mesmo arquivo de lançamentos em um globo ortográfico interativo criado com D3. Arraste para girar, use o scroll ou os controles para alterar o zoom e passe o cursor sobre um país para ver sua renda e quantidade de registros. Uma escala azul varia de renda menor para maior; países sem dados são exibidos em cinza.
+
 ## Desenvolvimento local
 
 Requer Node.js 18 ou superior.
