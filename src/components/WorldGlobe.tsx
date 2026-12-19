@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { interpolateBlues, scaleSequentialSqrt } from 'd3';
+import { interpolateRgb, scaleSequentialSqrt } from 'd3';
 import { geoGraticule10, geoOrthographic, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
@@ -9,6 +9,7 @@ import type { DistributorRevenueDataset } from '../data/distributor-revenue';
 
 const topology = worldTopology as unknown as Topology<{ countries: GeometryCollection }>;
 const worldGeoJson = feature(topology, topology.objects.countries);
+const interpolateRevenue = interpolateRgb('#3d7658', '#83d6b1');
 
 type WorldGlobeProps = {
   dataset: DistributorRevenueDataset;
@@ -65,7 +66,7 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
   const colorScale = useMemo(
     () => scaleSequentialSqrt(
       [0, maximumRevenue || 1],
-      (value) => interpolateBlues(0.3 + value * 0.7),
+      interpolateRevenue,
     ),
     [maximumRevenue],
   );
