@@ -15,8 +15,32 @@ import {
 
 const AnnualChart = lazy(() => import('./components/AnnualChart'));
 const CountryRevenueChart = lazy(() => import('./components/CountryRevenueChart'));
+const WorldGlobe = lazy(() => import('./components/WorldGlobe'));
 const dataUrl = `${import.meta.env.BASE_URL}data/complexos-cinematograficos-evolucao-anual.json`;
 const distributorRevenueUrl = `${import.meta.env.BASE_URL}data/lancamentos-comerciais-por-distribuidoras.json`;
+
+function getRoute(): 'overview' | 'world' {
+  const baseUrl = import.meta.env.BASE_URL;
+  const routeQuery = new URLSearchParams(window.location.search).get('route');
+  let pathname = window.location.pathname;
+
+  if (baseUrl !== '/' && pathname.startsWith(baseUrl)) {
+    pathname = pathname.slice(baseUrl.length);
+    pathname = pathname ? `/${pathname.replace(/^\/+/, '')}` : '/';
+  }
+
+  if (routeQuery) pathname = `/${routeQuery.replace(/^\/+/, '')}`;
+  return pathname.replace(/\/+$/, '') === '/world' ? 'world' : 'overview';
+}
+
+function navigateTo(path: 'overview' | 'world') {
+  const baseUrl = import.meta.env.BASE_URL;
+  const nextPath = path === 'world'
+    ? `${baseUrl}world`
+    : baseUrl;
+  window.history.pushState({}, '', nextPath);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
 
 type LoadError = {
   key:
@@ -38,6 +62,13 @@ function App() {
   const [distributorLoading, setDistributorLoading] = useState(true);
   const [distributorError, setDistributorError] = useState<LoadError | null>(null);
   const [selectedCountry, setSelectedCountry] = useState('BRASIL');
+  const [route, setRoute] = useState(getRoute);
+
+  useEffect(() => {
+    const handleRouteChange = () => setRoute(getRoute());
+    window.addEventListener('popstate', handleRouteChange);
+    return () => window.removeEventListener('popstate', handleRouteChange);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -123,12 +154,54 @@ function App() {
           </label>
         </div>
       )}
+      <nav className="route-nav" aria-label={t('app.routeLabel')}>
+        <button
+          type="button"
+          className={route === 'overview' ? 'route-link active' : 'route-link'}
+          aria-current={route === 'overview' ? 'page' : undefined}
+          onClick={() => navigateTo('overview')}
+        >
+          {t('app.overviewRoute')}
+        </button>
+        <button
+          type="button"
+          className={route === 'world' ? 'route-link active' : 'route-link'}
+          aria-current={route === 'world' ? 'page' : undefined}
+          onClick={() => navigateTo('world')}
+        >
+          {t('app.worldRoute')}
+        </button>
+      </nav>
       <header className="page-header">
-        <p className="eyebrow">{t('app.overviewEyebrow')}</p>
-        <h1>{t('app.title')}</h1>
-        <p className="page-intro">{t('app.intro')}</p>
+        <p className="eyebrow">{route === 'world' ? t('world.eyebrow') : t('app.overviewEyebrow')}</p>
+        <h1>{route === 'world' ? t('world.title') : t('app.title')}</h1>
+        <p className="page-intro">{route === 'world' ? t('world.intro') : t('app.intro')}</p>
       </header>
 
+      {route === 'world' ? (
+        <section className="chart-card world-chart-card" aria-labelledby="world-title">
+          <div className="chart-heading">
+            <div>
+              <p className="eyebrow">{t('world.eyebrow')}</p>
+              <h2 id="world-title">{t('world.mapTitle')}</h2>
+            </div>
+          </div>
+
+          {distributorError ? (
+            <div className="message error-message" role="alert">
+              <strong>{t('world.errorTitle')}</strong>
+              <span>{t(distributorError.key, distributorError.values ?? {})}</span>
+            </div>
+          ) : distributorLoading ? (
+            <div className="message" role="status">{t('world.loading')}</div>
+          ) : distributorDataset ? (
+            <Suspense fallback={<div className="message" role="status">{t('world.loading')}</div>}>
+              <WorldGlobe dataset={distributorDataset} />
+            </Suspense>
+          ) : null}
+        </section>
+      ) : (
+        <>
       <section className="chart-card" aria-labelledby="chart-title">
         <div className="chart-heading">
           <div>
@@ -188,6 +261,8 @@ function App() {
           </Suspense>
         ) : null}
       </section>
+        </>
+      )}
 
       <footer className="page-footer">
         <span>{t('annual.source')}</span>

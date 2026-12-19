@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <title>Cinemas do Brasil</title>
+  </head>
+  <body>
+    <script>
+      const base = '/cinemas-brazil/';
+      const relativePath = window.location.pathname.startsWith(base)
+        ? window.location.pathname.slice(base.length).replace(/^\/+/, '')
+        : '';
+      const route = relativePath ? `?route=${encodeURIComponent(relativePath)}` : '';
+      window.location.replace(`${base}${route}${window.location.search ? '&' + window.location.search.slice(1) : ''}${window.location.hash}`);
+    </script>
+  </body>
+</html>
