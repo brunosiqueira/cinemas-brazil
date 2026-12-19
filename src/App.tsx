@@ -72,12 +72,12 @@ function App() {
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    document.title = t('app.documentTitle');
+    document.title = route === 'world' ? t('world.title') : t('app.documentTitle');
     document.querySelector('meta[name="description"]')?.setAttribute(
       'content',
       t('app.metaDescription'),
     );
-  }, [locale, t]);
+  }, [locale, route, t]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -138,6 +138,64 @@ function App() {
     return () => controller.abort();
   }, [i18n]);
 
+  if (route === 'world') {
+    return (
+      <main className="world-page">
+        <div className="world-toolbar">
+          <nav className="route-nav" aria-label={t('app.routeLabel')}>
+            <button
+              type="button"
+              className="route-link"
+              onClick={() => navigateTo('overview')}
+            >
+              {t('app.overviewRoute')}
+            </button>
+            <button
+              type="button"
+              className="route-link active"
+              aria-current="page"
+              onClick={() => navigateTo('world')}
+            >
+              {t('app.worldRoute')}
+            </button>
+          </nav>
+          <header className="world-page-title">
+            <p className="eyebrow">{t('world.eyebrow')}</p>
+            <h1>{t('world.title')}</h1>
+          </header>
+          {import.meta.env.DEV && (
+            <div className="dev-language-control">
+              <label>
+                <span>{t('app.languagePreview')}</span>
+                <select
+                  value={locale}
+                  onChange={(event) => void i18n.changeLanguage(event.target.value)}
+                >
+                  <option value="pt-BR">{t('app.portugueseOption')}</option>
+                  <option value="en-US">{t('app.englishOption')}</option>
+                </select>
+              </label>
+            </div>
+          )}
+        </div>
+        <div className="world-stage">
+          {distributorError ? (
+            <div className="message error-message" role="alert">
+              <strong>{t('world.errorTitle')}</strong>
+              <span>{t(distributorError.key, distributorError.values ?? {})}</span>
+            </div>
+          ) : distributorLoading ? (
+            <div className="message" role="status">{t('world.loading')}</div>
+          ) : distributorDataset ? (
+            <Suspense fallback={<div className="message" role="status">{t('world.loading')}</div>}>
+              <WorldGlobe dataset={distributorDataset} />
+            </Suspense>
+          ) : null}
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="page-shell">
       {import.meta.env.DEV && (
@@ -157,51 +215,25 @@ function App() {
       <nav className="route-nav" aria-label={t('app.routeLabel')}>
         <button
           type="button"
-          className={route === 'overview' ? 'route-link active' : 'route-link'}
-          aria-current={route === 'overview' ? 'page' : undefined}
+          className="route-link active"
+          aria-current="page"
           onClick={() => navigateTo('overview')}
         >
           {t('app.overviewRoute')}
         </button>
         <button
           type="button"
-          className={route === 'world' ? 'route-link active' : 'route-link'}
-          aria-current={route === 'world' ? 'page' : undefined}
           onClick={() => navigateTo('world')}
         >
           {t('app.worldRoute')}
         </button>
       </nav>
       <header className="page-header">
-        <p className="eyebrow">{route === 'world' ? t('world.eyebrow') : t('app.overviewEyebrow')}</p>
-        <h1>{route === 'world' ? t('world.title') : t('app.title')}</h1>
-        <p className="page-intro">{route === 'world' ? t('world.intro') : t('app.intro')}</p>
+        <p className="eyebrow">{t('app.overviewEyebrow')}</p>
+        <h1>{t('app.title')}</h1>
+        <p className="page-intro">{t('app.intro')}</p>
       </header>
 
-      {route === 'world' ? (
-        <section className="chart-card world-chart-card" aria-labelledby="world-title">
-          <div className="chart-heading">
-            <div>
-              <p className="eyebrow">{t('world.eyebrow')}</p>
-              <h2 id="world-title">{t('world.mapTitle')}</h2>
-            </div>
-          </div>
-
-          {distributorError ? (
-            <div className="message error-message" role="alert">
-              <strong>{t('world.errorTitle')}</strong>
-              <span>{t(distributorError.key, distributorError.values ?? {})}</span>
-            </div>
-          ) : distributorLoading ? (
-            <div className="message" role="status">{t('world.loading')}</div>
-          ) : distributorDataset ? (
-            <Suspense fallback={<div className="message" role="status">{t('world.loading')}</div>}>
-              <WorldGlobe dataset={distributorDataset} />
-            </Suspense>
-          ) : null}
-        </section>
-      ) : (
-        <>
       <section className="chart-card" aria-labelledby="chart-title">
         <div className="chart-heading">
           <div>
@@ -261,8 +293,6 @@ function App() {
           </Suspense>
         ) : null}
       </section>
-        </>
-      )}
 
       <footer className="page-footer">
         <span>{t('annual.source')}</span>

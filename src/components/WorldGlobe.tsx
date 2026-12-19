@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { interpolateBlues, scaleSequentialSqrt } from 'd3';
 import { geoGraticule10, geoOrthographic, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
@@ -37,7 +37,8 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
     startingRotation: [number, number, number];
   } | null>(null);
   const [rotation, setRotation] = useState<[number, number, number]>([-52, -14, 0]);
-  const [scale, setScale] = useState(210);
+  const [viewport, setViewport] = useState({ width: 900, height: 520 });
+  const [zoomFactor, setZoomFactor] = useState(1);
   const [hovered, setHovered] = useState<HoveredCountry | null>(null);
 
   const currencyFormat = useMemo(() => new Intl.NumberFormat(locale, {
@@ -69,16 +70,32 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
     [maximumRevenue],
   );
 
+  const globeRadius = Math.min(viewport.width, viewport.height) * 0.46;
   const projection = useMemo(
     () => geoOrthographic()
-      .translate([450, 260])
-      .scale(scale)
+      .translate([viewport.width / 2, viewport.height / 2])
+      .scale(globeRadius * zoomFactor)
       .rotate(rotation)
       .clipAngle(90),
-    [rotation, scale],
+    [globeRadius, rotation, viewport.height, viewport.width, zoomFactor],
   );
   const path = useMemo(() => geoPath(projection), [projection]);
   const graticule = useMemo(() => geoGraticule10(), []);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+
+    const updateSize = () => {
+      const { width, height } = svg.getBoundingClientRect();
+      if (width > 0 && height > 0) setViewport({ width, height });
+    };
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(svg);
+    updateSize();
+
+    return () => observer.disconnect();
+  }, []);
 
   function getCountryName(featureObject: unknown): string {
     if (typeof featureObject !== 'object' || featureObject === null) return '';
@@ -104,7 +121,11 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
 
   function handleWheel(event: React.WheelEvent<SVGSVGElement>) {
     event.preventDefault();
-    setScale((current) => clamp(current * (event.deltaY > 0 ? 0.92 : 1.08), 150, 320));
+    setZoomFactor((current) => clamp(
+      current * (event.deltaY > 0 ? 0.92 : 1.08),
+      0.65,
+      1.65,
+    ));
   }
 
   function handlePointerDown(event: React.PointerEvent<SVGSVGElement>) {
@@ -149,7 +170,7 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
         <button
           type="button"
           className="map-control"
-          onClick={() => setScale((current) => clamp(current * 1.12, 150, 320))}
+          onClick={() => setZoomFactor((current) => clamp(current * 1.12, 0.65, 1.65))}
           aria-label={t('world.zoomIn')}
         >
           +
@@ -157,7 +178,7 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
         <button
           type="button"
           className="map-control"
-          onClick={() => setScale((current) => clamp(current * 0.88, 150, 320))}
+          onClick={() => setZoomFactor((current) => clamp(current * 0.88, 0.65, 1.65))}
           aria-label={t('world.zoomOut')}
         >
           -
@@ -167,7 +188,7 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
           className="map-control reset-control"
           onClick={() => {
             setRotation([-52, -14, 0]);
-            setScale(210);
+            setZoomFactor(1);
           }}
         >
           {t('world.reset')}
@@ -178,7 +199,7 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
         <svg
           ref={svgRef}
           className="world-globe"
-          viewBox="0 0 900 520"
+          viewBox={`0 0 ${viewport.width} ${viewport.height}`}
           role="img"
           aria-label={t('world.mapAria')}
           onWheel={handleWheel}
@@ -196,7 +217,12 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
               <stop offset="100%" stopColor="#0a100d" />
             </radialGradient>
           </defs>
-          <circle cx="450" cy="260" r={scale} fill="url(#globe-ocean)" />
+          <circle
+            cx={viewport.width / 2}
+            cy={viewport.height / 2}
+            r={globeRadius * zoomFactor}
+            fill="url(#globe-ocean)"
+          />
           <path
             d={path(graticule) ?? undefined}
             fill="none"
@@ -258,19 +284,23 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
         )}
       </div>
 
-      <p className="map-instructions">{t('world.dragInstructions')}</p>
-      <div className="world-legend" aria-label={t('world.legendAria')}>
-        <span>{t('world.lowRevenue')}</span>
-        <div className="legend-gradient" />
-        <span>{t('world.highRevenue')}</span>
-        <span className="legend-no-data"><i /> {t('world.noData')}</span>
+      <div className="world-map-footer">
+        <p className="map-instructions">{t('world.dragInstructions')}</p>
+        <div className="world-legend-group">
+          <div className="world-legend" aria-label={t('world.legendAria')}>
+            <span>{t('world.lowRevenue')}</span>
+            <div className="legend-gradient" />
+            <span>{t('world.highRevenue')}</span>
+            <span className="legend-no-data"><i /> {t('world.noData')}</span>
+          </div>
+          <p className="chart-note">
+            {t('world.legendRange', {
+              minimum: currencyFormat.format(legendMinimum),
+              maximum: currencyFormat.format(legendMaximum),
+            })}
+          </p>
+        </div>
       </div>
-      <p className="chart-note">
-        {t('world.legendRange', {
-          minimum: currencyFormat.format(legendMinimum),
-          maximum: currencyFormat.format(legendMaximum),
-        })}
-      </p>
     </div>
   );
 }
