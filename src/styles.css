@@ -326,6 +326,7 @@ h2 {
 }
 
 .world-page-title {
+  width: min(520px, 42vw);
   min-width: 0;
   padding: 8px 14px;
   border: 1px solid #3b5044;
@@ -348,6 +349,13 @@ h2 {
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.world-page-description {
+  margin: 5px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.35;
 }
 
 .world-toolbar .dev-language-control {
@@ -378,7 +386,7 @@ h2 {
 .world-controls {
   position: absolute;
   z-index: 3;
-  top: max(76px, calc(env(safe-area-inset-top) + 64px));
+  top: max(128px, calc(env(safe-area-inset-top) + 116px));
   right: max(18px, env(safe-area-inset-right));
   display: flex;
   justify-content: flex-end;
@@ -601,6 +609,7 @@ h2 {
   }
 
   .world-page-title {
+    width: 100%;
     grid-column: 1 / -1;
     grid-row: 2;
     padding: 6px 10px;
@@ -613,6 +622,11 @@ h2 {
 
   .world-page-title h1 {
     font-size: clamp(15px, 4vw, 18px);
+    text-align: left;
+  }
+
+  .world-page-description {
+    font-size: 10px;
     text-align: left;
   }
 
@@ -633,7 +647,7 @@ h2 {
   }
 
   .world-controls {
-    top: max(92px, calc(env(safe-area-inset-top) + 84px));
+    top: max(150px, calc(env(safe-area-inset-top) + 134px));
     right: max(12px, env(safe-area-inset-right));
   }
 

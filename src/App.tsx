@@ -30,14 +30,14 @@ function getRoute(): 'overview' | 'world' {
   }
 
   if (routeQuery) pathname = `/${routeQuery.replace(/^\/+/, '')}`;
-  return pathname.replace(/\/+$/, '') === '/world' ? 'world' : 'overview';
+  return pathname.replace(/\/+$/, '') === '/overview' ? 'overview' : 'world';
 }
 
 function navigateTo(path: 'overview' | 'world') {
   const baseUrl = import.meta.env.BASE_URL;
   const nextPath = path === 'world'
-    ? `${baseUrl}world`
-    : baseUrl;
+    ? baseUrl
+    : `${baseUrl}overview`;
   window.history.pushState({}, '', nextPath);
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
@@ -145,23 +145,24 @@ function App() {
           <nav className="route-nav" aria-label={t('app.routeLabel')}>
             <button
               type="button"
-              className="route-link"
-              onClick={() => navigateTo('overview')}
-            >
-              {t('app.overviewRoute')}
-            </button>
-            <button
-              type="button"
               className="route-link active"
               aria-current="page"
               onClick={() => navigateTo('world')}
             >
               {t('app.worldRoute')}
             </button>
+            <button
+              type="button"
+              className="route-link"
+              onClick={() => navigateTo('overview')}
+            >
+              {t('app.overviewRoute')}
+            </button>
           </nav>
           <header className="world-page-title">
             <p className="eyebrow">{t('world.eyebrow')}</p>
             <h1>{t('world.title')}</h1>
+            <p className="world-page-description">{t('world.intro')}</p>
           </header>
           {import.meta.env.DEV && (
             <div className="dev-language-control">
@@ -215,17 +216,18 @@ function App() {
       <nav className="route-nav" aria-label={t('app.routeLabel')}>
         <button
           type="button"
+          className="route-link"
+          onClick={() => navigateTo('world')}
+        >
+          {t('app.worldRoute')}
+        </button>
+        <button
+          type="button"
           className="route-link active"
           aria-current="page"
           onClick={() => navigateTo('overview')}
         >
           {t('app.overviewRoute')}
-        </button>
-        <button
-          type="button"
-          onClick={() => navigateTo('world')}
-        >
-          {t('app.worldRoute')}
         </button>
       </nav>
       <header className="page-header">

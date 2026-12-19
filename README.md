@@ -1,58 +1,64 @@
-# Cinemas do Brasil
+# Brazilian Cinemas
 
-Disponível em: https://brunosiqueira.github.io/cinemas-brazil/
+Live app: [brunosiqueira.github.io/cinemas-brazil](https://brunosiqueira.github.io/cinemas-brazil/)
 
-Aplicação estática em TypeScript, React, Vite e Apache ECharts que apresenta os registros anuais de complexos cinematográficos brasileiros por situação. O gráfico mantém separados os status **Aberto**, **Fechado** e **Fechado temporariamente**.
+A bilingual static data-visualization app built with React, TypeScript, Vite, Apache ECharts, and D3.
 
-> Os dados são retratos anuais por complexo, não um histórico de eventos de abertura e fechamento. Por isso, o gráfico conta os registros em cada situação por ano.
+## Views
 
-A segunda visualização permite selecionar o país da obra no mapa-múndi ou na lista e compara as 20 maiores rendas totais por distribuidora. A renda é somada a partir de `RENDA_TOTAL`; o campo de país no arquivo é `PAIS_OBRA`. Países sem geometria na resolução do mapa continuam disponíveis na lista e no gráfico. Registros sem país são excluídos dessa agregação.
+The root route (`/`) opens the full-screen **World map**. It visualizes reported theatrical-release revenue (`RENDA_TOTAL`) for commercial films, grouped by the film's country of origin (`PAIS_OBRA`) and distributor (`RAZAO_SOCIAL_DISTRIBUIDORA`), not by producer. These are revenue values, not profit; the dataset describes film releases, not government activity or Brazilian national cinema. Drag the globe to rotate it, use the scroll wheel or controls to zoom, and hover over a country to inspect its data. Countries without data appear in gray.
 
-O panorama adicional em `/world` apresenta o mesmo arquivo de lançamentos em um globo ortográfico interativo criado com D3. Arraste para girar, use o scroll ou os controles para alterar o zoom e passe o cursor sobre um país para ver sua renda e quantidade de registros. Uma escala azul varia de renda menor para maior; países sem dados são exibidos em cinza.
+The **National overview** is available at `/overview`. It presents annual records for Brazilian cinema complexes by status: open, closed, and temporarily closed. These are yearly snapshots of each complex, not a history of opening and closing events. The page also lets you compare distributor revenue by country using a map or list, including the 20 highest-revenue distributors.
 
-## Desenvolvimento local
+## Data sources and interpretation
 
-Requer Node.js 18 ou superior.
+The app loads the official ANCINE datasets:
+
+- [Cinema complexes — annual status](https://dados.ancine.gov.br/dados-abertos/complexos-cinematograficos-evolucao-anual.json)
+- [Commercial film releases by distributor](https://dados.ancine.gov.br/dados-abertos/lancamentos-comerciais-por-distribuidoras.json)
+
+The two datasets answer different questions: the first describes Brazilian cinema complexes over time; the second reports theatrical-release revenue by film country of origin and distributor. The release dataset should not be interpreted as producer earnings, profit, government activity, or a measure of Brazilian national cinema.
+
+## Languages
+
+The interface supports Brazilian Portuguese (`pt-BR`) and US English (`en-US`). It selects Portuguese for browsers configured in Portuguese and English for browsers configured in English; other languages default to Portuguese. A language selector is available in development mode only.
+
+## Local development
+
+Requires Node.js 18 or newer.
 
 ```sh
 npm install
 npm run dev
 ```
 
-O Vite informa a URL local ao iniciar o servidor.
+Vite prints the local development URL when the server starts.
 
-## Idiomas
-
-A interface seleciona automaticamente português do Brasil (`pt-BR`) para navegadores em português e inglês dos Estados Unidos (`en-US`) para navegadores em inglês. Outros idiomas usam `pt-BR` como padrão. Durante o desenvolvimento com Vite, um seletor no topo permite alternar o idioma manualmente; ele não é incluído no build de produção. Os valores e nomes dos arquivos de dados permanecem no idioma original; valores monetários continuam identificados como BRL.
-
-## Build estático
+## Build and preview
 
 ```sh
 npm run build
 npm run preview
 ```
 
-O build de produção fica em `dist/`. O arquivo-fonte dos dados é servido como `dist/data/complexos-cinematograficos-evolucao-anual.json`.
+The production build is written to `dist/`.
 
-## Atualização dos dados da ANCINE
+## ANCINE data refresh and cleanup
 
-Os arquivos de dados vêm diretamente das fontes oficiais:
-
-- [Complexos cinematográficos — evolução anual](https://dados.ancine.gov.br/dados-abertos/complexos-cinematograficos-evolucao-anual.json)
-- [Lançamentos comerciais por distribuidoras](https://dados.ancine.gov.br/dados-abertos/lancamentos-comerciais-por-distribuidoras.json)
-
-Para remover manualmente os registros de países sem geometria no mapa do arquivo de distribuidoras, execute:
+To clean the distributor dataset locally, run:
 
 ```sh
-yarn clean:distributor-data
+npm run clean:distributor-data
 ```
 
-O comando é idempotente e remove somente registros de Cabo Verde, Cingapura, Hong Kong e Mônaco; os demais dados e o formato do arquivo são preservados. O workflow `.github/workflows/refresh-ancine-data.yml` baixa os dois arquivos semanalmente (segunda-feira, 08:00 UTC) ou sob demanda em **Actions > Refresh ANCINE datasets > Run workflow**. Ele valida os arquivos antes de substituí-los, aplica o mesmo filtro, compila o site e abre um pull request somente quando os arquivos de dados filtrados mudam; nunca atualiza `main` diretamente.
+The script is idempotent and removes only distributor records for Cabo Verde, Singapore, Hong Kong, and Monaco, whose countries are not represented in the map geometry. Run its focused tests with:
 
-## Publicação no GitHub Pages
+```sh
+npm run test:cleanup
+```
 
-Na primeira configuração, abra **Settings > Pages** neste repositório e selecione **GitHub Actions** como origem de publicação. O workflow `.github/workflows/deploy-pages.yml` compila a aplicação e publica `dist/` no GitHub Pages.
+The GitHub Actions workflow at `.github/workflows/refresh-ancine-data.yml` downloads both official datasets every Monday at 08:00 UTC. It can also be started manually from **Actions > Refresh ANCINE datasets > Run workflow**. The workflow validates the downloaded files, runs the distributor cleanup and its tests, and builds the site. It opens a pull request only when the filtered dataset files have changed; it does not update `main` directly.
 
-Cada push à branch `main` inicia uma publicação — isso inclui o push criado ao mesclar um pull request. O workflow não publica branches de pull request. A configuração do Vite usa o caminho de projeto `/cinemas-brazil/` para os recursos e dados estáticos do Pages.
+## GitHub Pages deployment
 
-Para disponibilizar o endpoint de site do S3 diretamente, configure o acesso público necessário na AWS. Para produção, prefira distribuir por CloudFront com o bucket privado e as permissões apropriadas. Reenvie `dist/` após cada atualização dos dados ou da aplicação.
+The `.github/workflows/deploy-pages.yml` workflow builds and deploys the site to GitHub Pages from `main`. For the initial setup, select **GitHub Actions** as the publishing source in **Settings > Pages**. The Vite configuration uses `/cinemas-brazil/` as the project base path, and `public/404.html` redirects direct route visits—such as `/overview`—back to the app.
