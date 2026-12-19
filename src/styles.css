@@ -325,6 +325,14 @@ h2 {
   margin: 0;
 }
 
+.world-toolbar .world-top-right-controls {
+  display: flex;
+  grid-column: 3;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .world-page-title {
   width: min(520px, 42vw);
   min-width: 0;
@@ -342,13 +350,6 @@ h2 {
   font-size: 9px;
 }
 
-.world-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
 .world-page-title h1 {
   overflow: hidden;
   min-width: 0;
@@ -361,9 +362,9 @@ h2 {
 
 .world-info-toggle {
   display: grid;
-  flex: 0 0 25px;
-  width: 25px;
-  height: 25px;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
   place-items: center;
   padding: 0;
   border: 1px solid #6a8576;
@@ -671,25 +672,20 @@ h2 {
     text-align: left;
   }
 
-  .world-title-row {
-    justify-content: flex-start;
+  .world-toolbar .world-top-right-controls {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .world-info-toggle {
-    flex-basis: 23px;
-    width: 23px;
-    height: 23px;
+    flex-basis: 32px;
+    width: 32px;
   }
 
   .world-page-description {
     max-height: min(28vh, 200px);
     font-size: 10px;
     text-align: left;
-  }
-
-  .world-toolbar .dev-language-control {
-    grid-column: 2;
-    grid-row: 1;
   }
 
   .world-toolbar .dev-language-control label span {

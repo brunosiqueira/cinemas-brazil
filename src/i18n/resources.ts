@@ -56,8 +56,8 @@ export const resources = {
         mapAttribution: 'Mapa mundial: Natural Earth via world-atlas.',
       },
       world: {
-        eyebrow: 'Receita de lançamentos comerciais',
-        title: 'Lançamentos mundiais',
+        eyebrow: 'VISÃO GLOBAL',
+        title: 'Receita de lançamentos pelo mundo',
         infoButton: 'Informações sobre estes dados',
         intro: 'RENDA_TOTAL informa a receita de lançamentos comerciais de filmes, agrupada pelo país de origem da obra e pela distribuidora (não produtora). São valores de receita, não de lucro; o conjunto descreve lançamentos de filmes, não mede a atuação do governo brasileiro nem o desempenho do cinema nacional.',
         mapTitle: 'Receita informada por país',
@@ -149,8 +149,8 @@ export const resources = {
         mapAttribution: 'World map: Natural Earth via world-atlas.',
       },
       world: {
-        eyebrow: 'Commercial release revenue',
-        title: 'Worldwide releases',
+        eyebrow: 'GLOBAL OVERVIEW',
+        title: 'Release revenue around the world',
         infoButton: 'About this data',
         intro: 'RENDA_TOTAL reports revenue for commercial theatrical releases, grouped by the film’s country of origin and distributor (not producer). These are revenue values, not profit; the dataset describes film releases, not Brazilian government activity or the performance of national cinema.',
         mapTitle: 'Reported revenue by country',

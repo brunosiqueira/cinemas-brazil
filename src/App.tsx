@@ -162,21 +162,7 @@ function App() {
           </nav>
           <header className="world-page-title">
             <p className="eyebrow">{t('world.eyebrow')}</p>
-            <div className="world-title-row">
-              <h1>{t('world.title')}</h1>
-              <button
-                type="button"
-                id="world-info-toggle"
-                className="world-info-toggle"
-                aria-label={t('world.infoButton')}
-                aria-expanded={worldInfoOpen}
-                aria-controls="world-data-info"
-                title={t('world.infoButton')}
-                onClick={() => setWorldInfoOpen((open) => !open)}
-              >
-                ?
-              </button>
-            </div>
+            <h1>{t('world.title')}</h1>
             <section
               id="world-data-info"
               className="world-page-description"
@@ -186,20 +172,34 @@ function App() {
               {t('world.intro')}
             </section>
           </header>
-          {import.meta.env.DEV && (
-            <div className="dev-language-control">
-              <label>
-                <span>{t('app.languagePreview')}</span>
-                <select
-                  value={locale}
-                  onChange={(event) => void i18n.changeLanguage(event.target.value)}
-                >
-                  <option value="pt-BR">{t('app.portugueseOption')}</option>
-                  <option value="en-US">{t('app.englishOption')}</option>
-                </select>
-              </label>
-            </div>
-          )}
+          <div className="world-top-right-controls">
+            {import.meta.env.DEV && (
+              <div className="dev-language-control">
+                <label>
+                  <span>{t('app.languagePreview')}</span>
+                  <select
+                    value={locale}
+                    onChange={(event) => void i18n.changeLanguage(event.target.value)}
+                  >
+                    <option value="pt-BR">{t('app.portugueseOption')}</option>
+                    <option value="en-US">{t('app.englishOption')}</option>
+                  </select>
+                </label>
+              </div>
+            )}
+            <button
+              type="button"
+              id="world-info-toggle"
+              className="world-info-toggle"
+              aria-label={t('world.infoButton')}
+              aria-expanded={worldInfoOpen}
+              aria-controls="world-data-info"
+              title={t('world.infoButton')}
+              onClick={() => setWorldInfoOpen((open) => !open)}
+            >
+              ?
+            </button>
+          </div>
         </div>
         <div className="world-stage">
           {distributorError ? (
