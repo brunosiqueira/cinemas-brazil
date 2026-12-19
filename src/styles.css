@@ -325,7 +325,16 @@ h2 {
   margin: 0;
 }
 
+.world-toolbar .world-top-right-controls {
+  display: flex;
+  grid-column: 3;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .world-page-title {
+  width: min(520px, 42vw);
   min-width: 0;
   padding: 8px 14px;
   border: 1px solid #3b5044;
@@ -343,11 +352,57 @@ h2 {
 
 .world-page-title h1 {
   overflow: hidden;
+  min-width: 0;
   margin: 0;
   font-size: clamp(17px, 2vw, 23px);
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.world-info-toggle {
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #6a8576;
+  border-radius: 50%;
+  background: #1b2a21;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.world-info-toggle:hover,
+.world-info-toggle:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.world-page-description {
+  max-height: min(30vh, 180px);
+  overflow: auto;
+  margin: 7px 0 0;
+  padding: 8px 10px;
+  border: 1px solid #3b5044;
+  border-radius: 7px;
+  background: #0b130e;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  pointer-events: auto;
+}
+
+.world-page-description[hidden] {
+  display: none;
 }
 
 .world-toolbar .dev-language-control {
@@ -378,11 +433,15 @@ h2 {
 .world-controls {
   position: absolute;
   z-index: 3;
-  top: max(76px, calc(env(safe-area-inset-top) + 64px));
+  top: max(128px, calc(env(safe-area-inset-top) + 116px));
   right: max(18px, env(safe-area-inset-right));
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.world-page.world-info-open .world-controls {
+  top: max(230px, calc(env(safe-area-inset-top) + 218px));
 }
 
 .map-control {
@@ -601,14 +660,11 @@ h2 {
   }
 
   .world-page-title {
+    width: 100%;
     grid-column: 1 / -1;
     grid-row: 2;
     padding: 6px 10px;
     text-align: left;
-  }
-
-  .world-page-title .eyebrow {
-    display: none;
   }
 
   .world-page-title h1 {
@@ -616,9 +672,20 @@ h2 {
     text-align: left;
   }
 
-  .world-toolbar .dev-language-control {
+  .world-toolbar .world-top-right-controls {
     grid-column: 2;
     grid-row: 1;
+  }
+
+  .world-info-toggle {
+    flex-basis: 32px;
+    width: 32px;
+  }
+
+  .world-page-description {
+    max-height: min(28vh, 200px);
+    font-size: 10px;
+    text-align: left;
   }
 
   .world-toolbar .dev-language-control label span {
@@ -633,8 +700,12 @@ h2 {
   }
 
   .world-controls {
-    top: max(92px, calc(env(safe-area-inset-top) + 84px));
+    top: max(150px, calc(env(safe-area-inset-top) + 134px));
     right: max(12px, env(safe-area-inset-right));
+  }
+
+  .world-page.world-info-open .world-controls {
+    top: max(255px, calc(env(safe-area-inset-top) + 239px));
   }
 
   .world-map-footer {

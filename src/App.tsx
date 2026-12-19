@@ -30,14 +30,14 @@ function getRoute(): 'overview' | 'world' {
   }
 
   if (routeQuery) pathname = `/${routeQuery.replace(/^\/+/, '')}`;
-  return pathname.replace(/\/+$/, '') === '/world' ? 'world' : 'overview';
+  return pathname.replace(/\/+$/, '') === '/overview' ? 'overview' : 'world';
 }
 
 function navigateTo(path: 'overview' | 'world') {
   const baseUrl = import.meta.env.BASE_URL;
   const nextPath = path === 'world'
-    ? `${baseUrl}world`
-    : baseUrl;
+    ? baseUrl
+    : `${baseUrl}overview`;
   window.history.pushState({}, '', nextPath);
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
@@ -63,6 +63,7 @@ function App() {
   const [distributorError, setDistributorError] = useState<LoadError | null>(null);
   const [selectedCountry, setSelectedCountry] = useState('BRASIL');
   const [route, setRoute] = useState(getRoute);
+  const [worldInfoOpen, setWorldInfoOpen] = useState(false);
 
   useEffect(() => {
     const handleRouteChange = () => setRoute(getRoute());
@@ -140,16 +141,9 @@ function App() {
 
   if (route === 'world') {
     return (
-      <main className="world-page">
+      <main className={worldInfoOpen ? 'world-page world-info-open' : 'world-page'}>
         <div className="world-toolbar">
           <nav className="route-nav" aria-label={t('app.routeLabel')}>
-            <button
-              type="button"
-              className="route-link"
-              onClick={() => navigateTo('overview')}
-            >
-              {t('app.overviewRoute')}
-            </button>
             <button
               type="button"
               className="route-link active"
@@ -158,25 +152,54 @@ function App() {
             >
               {t('app.worldRoute')}
             </button>
+            <button
+              type="button"
+              className="route-link"
+              onClick={() => navigateTo('overview')}
+            >
+              {t('app.overviewRoute')}
+            </button>
           </nav>
           <header className="world-page-title">
             <p className="eyebrow">{t('world.eyebrow')}</p>
             <h1>{t('world.title')}</h1>
+            <section
+              id="world-data-info"
+              className="world-page-description"
+              aria-labelledby="world-info-toggle"
+              hidden={!worldInfoOpen}
+            >
+              {t('world.intro')}
+            </section>
           </header>
-          {import.meta.env.DEV && (
-            <div className="dev-language-control">
-              <label>
-                <span>{t('app.languagePreview')}</span>
-                <select
-                  value={locale}
-                  onChange={(event) => void i18n.changeLanguage(event.target.value)}
-                >
-                  <option value="pt-BR">{t('app.portugueseOption')}</option>
-                  <option value="en-US">{t('app.englishOption')}</option>
-                </select>
-              </label>
-            </div>
-          )}
+          <div className="world-top-right-controls">
+            {import.meta.env.DEV && (
+              <div className="dev-language-control">
+                <label>
+                  <span>{t('app.languagePreview')}</span>
+                  <select
+                    value={locale}
+                    onChange={(event) => void i18n.changeLanguage(event.target.value)}
+                  >
+                    <option value="pt-BR">{t('app.portugueseOption')}</option>
+                    <option value="en-US">{t('app.englishOption')}</option>
+                  </select>
+                </label>
+              </div>
+            )}
+            <button
+              type="button"
+              id="world-info-toggle"
+              className="world-info-toggle"
+              aria-label={t('world.infoButton')}
+              aria-expanded={worldInfoOpen}
+              aria-controls="world-data-info"
+              title={t('world.infoButton')}
+              onClick={() => setWorldInfoOpen((open) => !open)}
+            >
+              ?
+            </button>
+          </div>
         </div>
         <div className="world-stage">
           {distributorError ? (
@@ -215,17 +238,18 @@ function App() {
       <nav className="route-nav" aria-label={t('app.routeLabel')}>
         <button
           type="button"
+          className="route-link"
+          onClick={() => navigateTo('world')}
+        >
+          {t('app.worldRoute')}
+        </button>
+        <button
+          type="button"
           className="route-link active"
           aria-current="page"
           onClick={() => navigateTo('overview')}
         >
           {t('app.overviewRoute')}
-        </button>
-        <button
-          type="button"
-          onClick={() => navigateTo('world')}
-        >
-          {t('app.worldRoute')}
         </button>
       </nav>
       <header className="page-header">
