@@ -32,6 +32,21 @@ npm run preview
 
 O build de produção fica em `dist/`. O arquivo-fonte dos dados é servido como `dist/data/complexos-cinematograficos-evolucao-anual.json`.
 
+## Atualização dos dados da ANCINE
+
+Os arquivos de dados vêm diretamente das fontes oficiais:
+
+- [Complexos cinematográficos — evolução anual](https://dados.ancine.gov.br/dados-abertos/complexos-cinematograficos-evolucao-anual.json)
+- [Lançamentos comerciais por distribuidoras](https://dados.ancine.gov.br/dados-abertos/lancamentos-comerciais-por-distribuidoras.json)
+
+Para remover manualmente os registros de países sem geometria no mapa do arquivo de distribuidoras, execute:
+
+```sh
+yarn clean:distributor-data
+```
+
+O comando é idempotente e remove somente registros de Cabo Verde, Cingapura, Hong Kong e Mônaco; os demais dados e o formato do arquivo são preservados. O workflow `.github/workflows/refresh-ancine-data.yml` baixa os dois arquivos semanalmente (segunda-feira, 08:00 UTC) ou sob demanda em **Actions > Refresh ANCINE datasets > Run workflow**. Ele valida os arquivos antes de substituí-los, aplica o mesmo filtro, compila o site e abre um pull request somente quando os arquivos de dados filtrados mudam; nunca atualiza `main` diretamente.
+
 ## Publicação no GitHub Pages
 
 Na primeira configuração, abra **Settings > Pages** neste repositório e selecione **GitHub Actions** como origem de publicação. O workflow `.github/workflows/deploy-pages.yml` compila a aplicação e publica `dist/` no GitHub Pages.

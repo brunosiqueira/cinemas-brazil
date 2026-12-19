@@ -1,0 +1,124 @@
+name: Refresh ANCINE datasets
+
+on:
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download ANCINE datasets
+        env:
+          COMPLEXOS_URL: https://dados.ancine.gov.br/dados-abertos/complexos-cinematograficos-evolucao-anual.json
+          DISTRIBUIDORAS_URL: https://dados.ancine.gov.br/dados-abertos/lancamentos-comerciais-por-distribuidoras.json
+        run: |
+          set -euo pipefail
+          temp_dir="$(mktemp -d)"
+          curl --fail --location --silent --show-error --retry 3 --max-time 120 \
+            "$COMPLEXOS_URL" --output "$temp_dir/complexos.json"
+          curl --fail --location --silent --show-error --retry 3 --max-time 120 \
+            "$DISTRIBUIDORAS_URL" --output "$temp_dir/distribuidoras.json"
+
+          node --input-type=module - "$temp_dir/complexos.json" "$temp_dir/distribuidoras.json" <<'NODE'
+          import { readFileSync } from 'node:fs';
+
+          const datasets = [
+            {
+              path: process.argv[2],
+              name: 'complexos',
+              fields: ['UF', 'ANO', 'STATUS', 'NOME_COMPLEXO', 'REGISTRO_ANCINE', 'MUNICIPIO'],
+              nullable: [],
+            },
+            {
+              path: process.argv[3],
+              name: 'distribuidoras',
+              fields: [
+                'PAIS_OBRA',
+                'RENDA_TOTAL',
+                'TITULO_ORIGINAL',
+                'RAZAO_SOCIAL_DISTRIBUIDORA',
+                'TIPO_OBRA',
+                'REGISTRO_DISTRIBUIDORA',
+                'PUBLICO_TOTAL',
+                'CNPJ_DISTRIBUIDORA',
+                'DATA_LANCAMENTO_OBRA',
+                'CPB_ROE',
+              ],
+              nullable: ['PAIS_OBRA', 'REGISTRO_DISTRIBUIDORA'],
+            },
+          ];
+
+          for (const specification of datasets) {
+            const parsed = JSON.parse(readFileSync(specification.path, 'utf8'));
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray(parsed.data)) {
+              throw new Error(`Unexpected ${specification.name} dataset wrapper; expected an object with a data array.`);
+            }
+            if (parsed.data.length === 0) {
+              throw new Error(`The downloaded ${specification.name} dataset is empty.`);
+            }
+
+            for (const [index, row] of parsed.data.entries()) {
+              if (!row || typeof row !== 'object' || Array.isArray(row)) {
+                throw new Error(`Invalid ${specification.name} record at index ${index}.`);
+              }
+              for (const field of specification.fields) {
+                if (!Object.hasOwn(row, field)) {
+                  throw new Error(`Missing ${field} in ${specification.name} record ${index}.`);
+                }
+                if (typeof row[field] !== 'string' && !(row[field] === null && specification.nullable.includes(field))) {
+                  throw new Error(`Unexpected value type for ${field} in ${specification.name} record ${index}.`);
+                }
+              }
+            }
+            console.log(`Validated ${specification.name}: ${parsed.data.length} records.`);
+          }
+          NODE
+
+          cp "$temp_dir/complexos.json" public/data/complexos-cinematograficos-evolucao-anual.json
+          cp "$temp_dir/distribuidoras.json" public/data/lancamentos-comerciais-por-distribuidoras.json
+
+      - name: Clean distributor records
+        run: npm run clean:distributor-data
+
+      - name: Test distributor cleanup
+        run: npm run test:cleanup
+
+      - name: Build site
+        run: npm run build
+
+      - name: Create pull request for changed datasets
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/ancine-data-refresh
+          base: main
+          delete-branch: true
+          add-paths: |
+            public/data/complexos-cinematograficos-evolucao-anual.json
+            public/data/lancamentos-comerciais-por-distribuidoras.json
+          commit-message: "chore: refresh ANCINE datasets"
+          title: Refresh ANCINE datasets
+          body: |
+            Automated update of the official ANCINE datasets.
+
+            The distributor dataset has been filtered to remove only records for countries without map geometry.
