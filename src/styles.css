@@ -327,7 +327,11 @@ h2 {
 
 .world-page-title {
   min-width: 0;
-  padding: 3px 8px;
+  padding: 8px 14px;
+  border: 1px solid #3b5044;
+  border-radius: 9px;
+  background: #111a15;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 35%);
   text-align: center;
   pointer-events: none;
 }
@@ -599,7 +603,7 @@ h2 {
   .world-page-title {
     grid-column: 1 / -1;
     grid-row: 2;
-    padding: 0 3px;
+    padding: 6px 10px;
     text-align: left;
   }
 
