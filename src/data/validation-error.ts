@@ -5,7 +5,9 @@ export type DatasetValidationCode =
   | 'invalidYear'
   | 'unknownStatus'
   | 'invalidDistributor'
-  | 'invalidRevenue';
+  | 'invalidRevenue'
+  | 'invalidMovieTitle'
+  | 'invalidReleaseDate';
 
 export class DatasetValidationError extends Error {
   constructor(

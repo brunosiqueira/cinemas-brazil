@@ -10,6 +10,7 @@ import type { DistributorRevenueDataset } from '../data/distributor-revenue';
 const topology = worldTopology as unknown as Topology<{ countries: GeometryCollection }>;
 const worldGeoJson = feature(topology, topology.objects.countries);
 const interpolateRevenue = interpolateRgb('#3d7658', '#83d6b1');
+const dragThreshold = 5;
 
 type WorldGlobeProps = {
   dataset: DistributorRevenueDataset;
@@ -36,11 +37,14 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
     startX: number;
     startY: number;
     startingRotation: [number, number, number];
+    countryName: string | null;
+    didDrag: boolean;
   } | null>(null);
   const [rotation, setRotation] = useState<[number, number, number]>([-52, -14, 0]);
   const [viewport, setViewport] = useState({ width: 900, height: 520 });
   const [zoomFactor, setZoomFactor] = useState(1);
   const [hovered, setHovered] = useState<HoveredCountry | null>(null);
+  const [selectedCountry, setSelectedCountry] = useState<(typeof dataset.countries)[number] | null>(null);
 
   const currencyFormat = useMemo(() => new Intl.NumberFormat(locale, {
     style: 'currency',
@@ -120,6 +124,22 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
     });
   }
 
+  function openCountryPanel(countryName: string) {
+    const country = revenueByMapName.get(countryName);
+    if (!country) return;
+    setHovered(null);
+    setSelectedCountry(country);
+  }
+
+  useEffect(() => {
+    if (!selectedCountry) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedCountry(null);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [selectedCountry]);
+
   function handleWheel(event: React.WheelEvent<SVGSVGElement>) {
     event.preventDefault();
     setZoomFactor((current) => clamp(
@@ -133,11 +153,16 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
     if (event.button !== 0 && event.pointerType !== 'touch') return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    const target = event.target;
     pointerGestureRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       startingRotation: rotation,
+      countryName: target instanceof SVGPathElement
+        ? target.dataset.countryName ?? null
+        : null,
+      didDrag: false,
     };
     setHovered(null);
   }
@@ -146,6 +171,10 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
     const gesture = pointerGestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     event.preventDefault();
+    if (Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) >= dragThreshold) {
+      gesture.didDrag = true;
+    }
+    if (!gesture.didDrag) return;
     setRotation([
       gesture.startingRotation[0] + (event.clientX - gesture.startX) * 0.3,
       clamp(gesture.startingRotation[1] - (event.clientY - gesture.startY) * 0.3, -89, 89),
@@ -153,10 +182,15 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
     ]);
   }
 
-  function endPointerGesture(event: React.PointerEvent<SVGSVGElement>) {
+  function endPointerGesture(event: React.PointerEvent<SVGSVGElement>, activateCountry: boolean) {
     const gesture = pointerGestureRef.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     pointerGestureRef.current = null;
+    const didDrag = gesture.didDrag
+      || Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) >= dragThreshold;
+    if (activateCountry && !didDrag && gesture.countryName) {
+      openCountryPanel(gesture.countryName);
+    }
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -206,8 +240,8 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
           onWheel={handleWheel}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
-          onPointerUp={endPointerGesture}
-          onPointerCancel={endPointerGesture}
+          onPointerUp={(event) => endPointerGesture(event, true)}
+          onPointerCancel={(event) => endPointerGesture(event, false)}
           onLostPointerCapture={() => {
             pointerGestureRef.current = null;
           }}
@@ -244,6 +278,7 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
                 stroke="#101713"
                 strokeWidth="0.55"
                 className="globe-country"
+                data-country-name={country ? countryName : undefined}
                 tabIndex={country ? 0 : -1}
                 aria-label={country
                   ? t('world.countryTooltip', {
@@ -255,6 +290,12 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
                 onPointerEnter={(event) => showTooltip(event, countryName)}
                 onPointerMove={(event) => showTooltip(event, countryName)}
                 onPointerLeave={() => setHovered(null)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openCountryPanel(countryName);
+                  }
+                }}
               >
                 {country && (
                   <title>
@@ -265,6 +306,45 @@ export default function WorldGlobe({ dataset }: WorldGlobeProps) {
             );
           })}
         </svg>
+
+        {selectedCountry && (
+          <aside className="country-movie-panel" aria-live="polite">
+            <button
+              type="button"
+              className="country-movie-close"
+              onClick={() => setSelectedCountry(null)}
+              aria-label={t('world.closeMoviePanel')}
+              title={t('world.closeMoviePanel')}
+            >
+              ×
+            </button>
+            <p className="eyebrow">{t('world.moviePanelEyebrow', { country: selectedCountry.country })}</p>
+            <h2>{t('world.moviePanelTitle')}</h2>
+            <p className="country-movie-subtitle">{t('world.moviePanelSubtitle')}</p>
+            {selectedCountry.movies.length > 0 ? (
+              <ol className="country-movie-list">
+                {selectedCountry.movies.slice(0, 10).map((movie, index) => (
+                  <li key={`${movie.title}-${movie.distributor}-${movie.year}-${index}`}>
+                    <div className="country-movie-heading">
+                      <span className="country-movie-rank" aria-label={`Rank ${index + 1}`}>
+                        {index + 1}
+                      </span>
+                      <strong>{movie.title}</strong>
+                      <span>{currencyFormat.format(movie.revenue)}</span>
+                    </div>
+                    <div className="country-movie-meta">
+                      <span>{t('world.movieDistributor')}: {movie.distributor}</span>
+                      <span>{t('world.movieYear')}: {movie.year}</span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="country-movie-empty">{t('world.noMovies')}</p>
+            )}
+            <p className="country-movie-note">{t('world.movieProfitNote')}</p>
+          </aside>
+        )}
 
         {hovered && (
           <div

@@ -100,12 +100,21 @@ export interface DistributorRevenue {
   records: number;
 }
 
+export interface CountryMovieRevenue {
+  title: string;
+  distributor: string;
+  year: number;
+  revenue: number;
+}
+
 export interface CountryDistributorRevenue {
   country: string;
   mapName: string | null;
   records: number;
   totalRevenue: number;
   distributors: DistributorRevenue[];
+  movies: CountryMovieRevenue[];
+  topMovies: CountryMovieRevenue[];
 }
 
 export interface DistributorRevenueDataset {
@@ -137,6 +146,23 @@ function parseRevenue(value: unknown, rowIndex: number): number {
   return revenue;
 }
 
+function parseReleaseYear(value: unknown, rowIndex: number): number {
+  if (typeof value !== 'string') {
+    throw new DatasetValidationError('invalidReleaseDate', rowIndex + 1);
+  }
+
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+  if (!match) {
+    throw new DatasetValidationError('invalidReleaseDate', rowIndex + 1);
+  }
+
+  const year = Number(match[3]);
+  if (!Number.isInteger(year) || year < 1800) {
+    throw new DatasetValidationError('invalidReleaseDate', rowIndex + 1);
+  }
+  return year;
+}
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -156,6 +182,7 @@ export function aggregateDistributorRevenue(payload: unknown): DistributorRevenu
       records: number;
       totalRevenue: number;
       distributors: Map<string, DistributorRevenue>;
+      movies: Map<string, CountryMovieRevenue>;
     }
   >();
   let missingCountryRows = 0;
@@ -179,20 +206,36 @@ export function aggregateDistributorRevenue(payload: unknown): DistributorRevenu
 
     const distributorName = rawDistributor.trim();
     const revenue = parseRevenue(value.RENDA_TOTAL, index);
+    const rawTitle = value.TITULO_ORIGINAL;
+    if (typeof rawTitle !== 'string' || rawTitle.trim() === '') {
+      throw new DatasetValidationError('invalidMovieTitle', index + 1);
+    }
+    const title = rawTitle.trim();
+    const year = parseReleaseYear(value.DATA_LANCAMENTO_OBRA, index);
     const totals = countryTotals.get(country) ?? {
       records: 0,
       totalRevenue: 0,
       distributors: new Map<string, DistributorRevenue>(),
+      movies: new Map<string, CountryMovieRevenue>(),
     };
     const distributor = totals.distributors.get(distributorName) ?? {
       name: distributorName,
       revenue: 0,
       records: 0,
     };
+    const movieKey = `${title}\u001f${distributorName}\u001f${year}`;
+    const movie = totals.movies.get(movieKey) ?? {
+      title,
+      distributor: distributorName,
+      year,
+      revenue: 0,
+    };
 
     distributor.revenue += revenue;
     distributor.records += 1;
+    movie.revenue += revenue;
     totals.distributors.set(distributorName, distributor);
+    totals.movies.set(movieKey, movie);
     totals.records += 1;
     totals.totalRevenue += revenue;
     countryTotals.set(country, totals);
@@ -200,15 +243,25 @@ export function aggregateDistributorRevenue(payload: unknown): DistributorRevenu
 
   const collator = new Intl.Collator('pt-BR');
   const countries = [...countryTotals.entries()]
-    .map(([country, totals]) => ({
-      country,
-      mapName: getWorldMapName(country),
-      records: totals.records,
-      totalRevenue: totals.totalRevenue,
-      distributors: [...totals.distributors.values()].sort(
-        (a, b) => b.revenue - a.revenue || collator.compare(a.name, b.name),
-      ),
-    }))
+    .map(([country, totals]) => {
+      const movies = [...totals.movies.values()].sort(
+        (a, b) => b.revenue - a.revenue
+          || collator.compare(a.title, b.title)
+          || collator.compare(a.distributor, b.distributor)
+          || b.year - a.year,
+      );
+      return {
+        country,
+        mapName: getWorldMapName(country),
+        records: totals.records,
+        totalRevenue: totals.totalRevenue,
+        distributors: [...totals.distributors.values()].sort(
+          (a, b) => b.revenue - a.revenue || collator.compare(a.name, b.name),
+        ),
+        movies,
+        topMovies: movies,
+      };
+    })
     .sort((a, b) => collator.compare(a.country, b.country));
 
   return {
