@@ -8,6 +8,8 @@ A bilingual static data-visualization app built with React, TypeScript, Vite, Ap
 
 The root route (`/`) opens the full-screen **World map**. It visualizes reported theatrical-release revenue (`RENDA_TOTAL`) for commercial films, grouped by the film's country of origin (`PAIS_OBRA`) and distributor (`RAZAO_SOCIAL_DISTRIBUIDORA`), not by producer. These are revenue values, not profit; the dataset describes film releases, not government activity or Brazilian national cinema. Drag the globe to rotate it, use the scroll wheel or controls to zoom, and hover over a country to inspect its data. Countries without data appear in gray.
 
+Clicking a country hides its hover tooltip and opens a left-side panel that lists the top 10 movie releases for that country by reported `RENDA_TOTAL`. The dataset has no cost or profit field, so this ranking is revenue rather than actual profitability. Use the `X` button or the Escape key to close the panel.
+
 The **National overview** is available at `/overview`. It presents annual records for Brazilian cinema complexes by status: open, closed, and temporarily closed. These are yearly snapshots of each complex, not a history of opening and closing events. The page also lets you compare distributor revenue by country using a map or list, including the 20 highest-revenue distributors.
 
 ## Data sources and interpretation
